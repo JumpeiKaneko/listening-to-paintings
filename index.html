@@ -98,6 +98,14 @@
   </div>
 </div>
 <button type="button" class="test-corner" id="test-toggle">テスト</button>
+<!-- 音の調整（右下に小さく） -->
+<button type="button" class="adj-btn" id="adj-btn" aria-expanded="false">調整</button>
+<div class="adj-panel" id="adj-panel" hidden>
+  <div class="adj-row"><label for="adj-voice">解説の声</label><input type="range" id="adj-voice" min="0" max="100" step="1"><span id="adj-voice-v"></span></div>
+  <div class="adj-row"><label for="adj-amb">環境音</label><input type="range" id="adj-amb" min="-12" max="6" step="1"><span id="adj-amb-v"></span></div>
+  <div class="adj-row"><label for="adj-diff">解説中の環境音の下げ幅</label><input type="range" id="adj-diff" min="6" max="24" step="1"><span id="adj-diff-v"></span></div>
+  <button type="button" class="adj-reset" id="adj-reset">もとに戻す</button>
+</div>
 <!-- 向きの操作（小さく隅に） -->
 <div class="corner" id="corner" hidden>
   <button type="button" id="follow" aria-pressed="true">向き連動 ON</button>
@@ -166,6 +174,10 @@
     const listener = { x: 0.5, y: 1, z: 0 };
     const loaded = new Map();
     const guide = new Audio();
+    // 調整パネルの値（この端末に保存）。解説の声は 0〜100%（ファイルは約 −30 LUFS。iPhone は音量設定を無視する）
+    const ADJ0 = { voice: 55, amb: 0, diff: 16 };
+    const adj = Object.assign({}, ADJ0, store.get('adj1', {}));
+    guide.volume = adj.voice / 100;
     let heading = 0, zero = null, started = false, prox = 0;
     let cur = null, state = null, stopSince = 0, leaveSince = 0;
     let entering = null, candId = null, candCount = 0, lastEnter = 0;
@@ -336,6 +348,7 @@
     // 向き連動：絵の前で立ち止まり（止まる）、正面から ±20° を超えて向きを変えたときだけ、向いた方向の音を持ち上げる
     const opt = () => ({
       listener, cond: !guide.paused ? 'all' : 'sound', mutes: {}, heading: follow ? heading : 0, state: state || 'walk', prox, loopGuide: false,
+      trimDb: adj.amb, diff: adj.diff,
       focus: { on: follow && state === 'stop' && prox > 0.6, yaw: heading }
     });
     function record(s) { log.push({ time: new Date().toISOString(), work: cur || '', state: s }); store.set('beaconLog', log); }
@@ -484,6 +497,16 @@
           .map(([k, v]) => `<tr><td>${Exhibit.esc(k)}</td><td>${Math.round(v.ema)} dBm</td><td>${map[k] ? Exhibit.esc((wOf(map[k]) || {}).title || '') : ''}</td></tr>`).join(''); }
       }, 250);
     });
+    // 調整パネル
+    const adjShow = () => {
+      $('adj-voice').value = adj.voice; $('adj-amb').value = adj.amb; $('adj-diff').value = adj.diff;
+      $('adj-voice-v').textContent = adj.voice + '%'; $('adj-amb-v').textContent = (adj.amb > 0 ? '+' : '') + adj.amb + ' dB'; $('adj-diff-v').textContent = adj.diff + ' dB';
+    };
+    const adjApply = () => { guide.volume = adj.voice / 100; store.set('adj1', adj); adjShow(); refresh(); };
+    [['adj-voice', 'voice'], ['adj-amb', 'amb'], ['adj-diff', 'diff']].forEach(([id, k]) => $(id).addEventListener('input', () => { adj[k] = Number($(id).value); adjApply(); }));
+    $('adj-reset').addEventListener('click', () => { Object.assign(adj, ADJ0); adjApply(); });
+    $('adj-btn').addEventListener('click', () => { const h = !$('adj-panel').hidden; $('adj-panel').hidden = h; $('adj-btn').setAttribute('aria-expanded', h ? 'false' : 'true'); });
+    adjShow();
     $('recenter').addEventListener('click', () => { zero = null; heading = 0; refresh(); });
     $('follow').addEventListener('click', () => {
       follow = !follow;

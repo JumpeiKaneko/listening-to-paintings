@@ -263,7 +263,9 @@ var LITE = /[?&]lite/.test((typeof location !== 'undefined' && location.search) 
     const loopCount = Number(opt.loopCount) || (work.sounds || []).filter((s) => !s.mute && s.mode !== "events").length; // opt.loopCount／opt.refDist は測定用（1音源だけ鳴らしても全体と同じ補正にする）
     // 同時ループ数が多い作品でもリミッターで潰れず3Dの分離感を保つためのヘッドルーム補正
     const headroom = 1 / Math.sqrt(Math.max(1, loopCount * 0.55));
-    const soundBase = (m.voice ? dB(-e.diff) : dB(-1)) * headroom;
+    // opt.diff（声と音の差）と opt.trimDb（環境音全体の増減）は、展示ページの調整パネルから渡す
+    const diffUse = opt.diff != null && isFinite(Number(opt.diff)) ? Number(opt.diff) : e.diff;
+    const soundBase = (m.voice ? dB(-diffUse) : dB(-1)) * headroom * dB(Number(opt.trimDb) || 0);
     set(g.voice.gain, dB(work.guide && work.guide.gain) * m.voice);
     // ダッキング：声が入るときは速く下げ（0.25秒）、声が終わったら遅く戻す（0.5秒）
     const sTarget = soundBase * m.sound;
