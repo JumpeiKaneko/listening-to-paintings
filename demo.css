@@ -1,0 +1,70 @@
+/* Meetup-6 デモ用の見た目（index.html だけが読み込む。style.css は変えない）
+   色：白 #FFFFFF／文字 #1A1A1C／補助 #77777E／罫線 #E5E7EB／アクセント #2B4F81 の1色 */
+:root {
+  --bg: #FFFFFF;
+  --card: #FFFFFF;
+  --fg: #1A1A1C;
+  --muted: #77777E;
+  --line: #E5E7EB;
+  --fill: #FFFFFF;
+  --r: 2px;
+  --accent: #2B4F81;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+  letter-spacing: .03em;
+}
+.backdrop { display: none; }
+
+/* 上部：白地に細い罫線1本 */
+.bar { background: var(--bg); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.bar .brand { color: var(--muted); }
+.bar .brand.live { color: var(--accent); }
+
+/* 絵：枠も影もなし */
+.art .cap { margin: 0; text-align: center; }
+.art .ti { color: var(--fg); font-size: 19px; line-height: 1.7; letter-spacing: .06em; }
+
+/* ガイドボタン：細い罫線のみ。押している間だけアクセント色で塗る */
+.ctl { margin-top: 36px; }
+.guide-btn { background: var(--bg); color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; }
+.guide-btn[data-on="1"] { background: var(--accent); color: #FFFFFF; }
+
+/* はじめるボタン */
+.play { width: 72px; height: 72px; border-radius: 2px; background: var(--bg); color: var(--accent); border: 1px solid var(--accent); }
+.play[data-on="1"] { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+.radar::before, .radar::after { border-color: rgba(43, 79, 129, .35); }
+.radar i { background: var(--accent); }
+.seek .msg { color: var(--fg); }
+.state b { color: var(--fg); }
+.link:active { color: var(--accent); }
+
+/* 設営・テスト（スタッフ用。?setup または ?test のときだけ出る） */
+.setup { background: var(--bg); border: 1px solid var(--line); border-radius: 2px; }
+.sbtn { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 2px; }
+input { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 2px; }
+.test-corner { color: var(--muted); bottom: calc(44px + env(safe-area-inset-bottom)); }
+.test-corner.on { background: var(--accent); color: #FFFFFF; }
+.test-panel { background: var(--bg); border: 1px solid var(--line); border-radius: 2px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+.test-panel .t-now { color: var(--fg); }
+.test-panel .t-meta { color: var(--muted); font-family: "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
+.test-panel .t-btn { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 2px; }
+.test-panel .t-btn .t-db { color: var(--muted); font-family: "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
+.test-panel .t-btn.on { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+.test-panel .t-btn.on .t-db { color: rgba(255, 255, 255, .8); }
+.test-panel .t-sl { border-top: 1px solid var(--line); }
+.test-panel .t-row label { color: var(--fg); }
+.test-panel .t-row input[type=range] { accent-color: var(--accent); background: transparent; border: 0; }
+.test-panel .t-val { color: var(--fg); font-family: "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
+.test-panel .t-mini { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 2px; }
+.test-panel .t-mini:active { background: var(--accent); color: #FFFFFF; }
+table.bt td, table.bt th { border-bottom: 1px solid var(--line); }
+.debug { font-family: "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; }
+
+/* 向きの操作：隅に小さく */
+.corner { position: fixed; left: 14px; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; display: flex; justify-content: space-between; pointer-events: none; }
+.corner button { pointer-events: auto; background: transparent; border: 0; color: var(--muted); font: inherit; font-size: 11px; letter-spacing: .06em; padding: 6px 4px; cursor: pointer; }
+.corner button[aria-pressed="false"] { text-decoration: line-through; }
+.corner button:active { color: var(--accent); }

@@ -3,20 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#FFFFFF">
 <title>絵画を聴く</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css">
 <style>
-  .ctl { align-items: center !important; }
-  .play { margin: 0 auto; }
-  .play[data-on="1"] svg { margin-left: 0; }
-  .rounds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 300px; margin: 0 auto; }
-  .r-btn { background: rgba(255,255,255,.10); color: rgba(242,242,240,.78); border: 0; border-radius: 10px; padding: 11px 8px; font: inherit; font-size: 13px; letter-spacing: .06em; cursor: pointer; transition: background .2s, color .2s; }
-  .r-btn.on { background: #F2F2F0; color: #111111; }
-  .r-sub { margin: -12px 0 0; font-size: 12px; color: #8E8E8A; letter-spacing: .06em; }
-  .bar-rounds { display: inline-flex; gap: 4px; pointer-events: auto; }
-  .bar-rounds .r-mini { background: transparent; color: rgba(242,242,240,.46); border: 0; border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 11px; letter-spacing: .04em; cursor: pointer; }
-  .bar-rounds .r-mini.on { background: rgba(242,242,240,.16); color: #F2F2F0; }
   .test-corner { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30;
     background: transparent; color: rgba(242,242,240,.32); border: 0;
     border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 11px; letter-spacing: .06em; cursor: pointer; }
@@ -41,79 +31,64 @@
   .test-panel .t-mini { background: rgba(255,255,255,.12); color: #F2F2F0; border: 0; border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 10.5px; cursor: pointer; white-space: nowrap; }
   .test-panel .t-mini:active { background: #F2F2F0; color: #111; }
 </style>
+<link rel="stylesheet" href="demo.css?v=meetup6">
 </head>
 <body>
-<div class="backdrop" id="backdrop" aria-hidden="true"></div>
-<div class="bar">
-  <span class="brand" id="brand">絵画を聴く</span>
-  <div class="bar-rounds" id="bar-rounds" hidden>
-    <button type="button" class="r-mini" data-round="1">1回目</button>
-    <button type="button" class="r-mini" data-round="2">2回目</button>
-    <button type="button" class="r-mini" data-round="3">3回目</button>
-  </div>
-</div>
+<div class="bar"><span class="brand" id="brand">絵画を聴く</span></div>
 <main class="stage">
   <!-- はじめる前／探しているあいだ -->
   <section class="seek" id="seek">
-    <div class="rounds" id="start-rounds">
-      <button type="button" class="r-btn" data-round="1">1回目</button>
-      <button type="button" class="r-btn" data-round="2">2回目</button>
-      <button type="button" class="r-btn" data-round="3">3回目</button>
-    </div>
-    <p class="r-sub" id="r-sub">1回目：絵のみ</p>
     <div class="radar" id="radar" hidden><i></i></div>
     <button id="b" class="play" aria-label="はじめる"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
     <p class="msg" id="msg" role="status" aria-live="polite">イヤホンをつけて、はじめる</p>
   </section>
 
-  <!-- 絵の前 -->
+  <!-- 絵の前（yomiyomi 再生画面リファレンス） -->
   <section class="art" id="art" hidden>
     <p class="cap" id="caption"></p>
   </section>
   <section class="ctl" id="controls" hidden>
-    <p id="st" class="state" role="status" aria-live="polite"></p>
-    <button id="g" class="play" aria-label="ガイドを聴く"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></button>
-    <p class="state" id="g-label">ガイド</p>
+    <button id="g" class="guide-btn" type="button">解説を一時停止</button>
   </section>
 
-  <!-- 設営のとき（設定ボタン／index.html?setup） -->
+  <!-- 設営のとき（index.html?setup） -->
   <section class="setup" id="setup" hidden>
     <h2>ビーコンの設定</h2>
-    <p class="muted">「はじめる」を押すと、見えているビーコンの強さが下に出ます。</p>
+    <p class="muted">「はじめる」を押すと、見えているビーコンの名前が下に出ます（絵との対応は data.json に書きます）。</p>
     <table class="bt" id="map"></table>
-    <p style="margin-top:12px">切り替わり <input class="th" id="th-near" type="number">dBm ／ 正面 <input class="th" id="th-stop" type="number">dBm が <input class="th" id="th-hold" type="number">秒</p>
+    <p style="margin-top:12px">近づく <input class="th" id="th-near" type="number">dBm ／ 止まる <input class="th" id="th-stop" type="number">dBm が <input class="th" id="th-hold" type="number">秒</p>
     <table class="bt" id="seen"></table>
     <p class="debug" id="pos"></p>
     <p><button id="log" class="sbtn">記録を保存（CSV）</button> <button id="clear" class="sbtn">記録を消す</button></p>
   </section>
-  <p style="text-align:center;margin-top:18px"><button class="link" id="toggle">設定</button></p>
+  <p style="text-align:center;margin-top:16px" id="setup-toggle-wrap" hidden><button class="link" id="toggle">設定</button></p>
 </main>
 
-<!-- 右下の控えめなデモテスト -->
+<!-- 右下の控えめなデモテスト（ドレミファソラのサイン波＋距離dBm常時表示＋直感スライダー調整） -->
 <div class="test-panel" id="test-panel" hidden>
   <div class="t-head">
     <span class="t-now" id="test-now">テスト待機中（ビーコンを近づけるか下をタップ）</span>
     <button type="button" class="t-mini" id="test-stop">音オフ</button>
   </div>
-  <div class="t-meta" id="test-meta">状態：待機　｜　最強：なし</div>
+  <div class="t-meta" id="test-meta">状態：待機　｜　最強：なし　｜　接近 0%　向き 0°　奥 0.0m　｜　音：待機</div>
   <div class="t-btns" id="test-btns"></div>
   <div class="t-sl">
     <div class="t-row">
-      <label>切り替わり（鳴り始め）</label>
-      <input type="range" id="ts-near" min="-90" max="-35" step="1">
-      <span class="t-val" id="tv-near">-64 dBm</span>
+      <label>近づく（鳴り始め）</label>
+      <input type="range" id="ts-near" min="-95" max="-35" step="1">
+      <span class="t-val" id="tv-near">-78 dBm</span>
       <button type="button" class="t-mini" id="tb-near">今の距離</button>
     </div>
     <div class="t-row">
-      <label>正面（はっきり）</label>
-      <input type="range" id="ts-stop" min="-80" max="-25" step="1">
-      <span class="t-val" id="tv-stop">-54 dBm</span>
+      <label>止まる（はっきり）</label>
+      <input type="range" id="ts-stop" min="-85" max="-25" step="1">
+      <span class="t-val" id="tv-stop">-64 dBm</span>
       <button type="button" class="t-mini" id="tb-stop">今の距離</button>
     </div>
     <div class="t-row">
-      <label>正面判定の秒数</label>
+      <label>止まる判定の秒数</label>
       <input type="range" id="ts-hold" min="0.5" max="4" step="0.5">
-      <span class="t-val" id="tv-hold">1 秒</span>
+      <span class="t-val" id="tv-hold">1.5 秒</span>
     </div>
     <div class="t-row">
       <label>隣への切替余裕</label>
@@ -123,12 +98,15 @@
   </div>
 </div>
 <button type="button" class="test-corner" id="test-toggle">テスト</button>
+<!-- 向きの操作（小さく隅に） -->
+<div class="corner" id="corner" hidden>
+  <button type="button" id="follow" aria-pressed="true">向き連動 ON</button>
+  <button type="button" id="recenter">正面リセット</button>
+</div>
 
 <script src="exhibit.js"></script>
+<script src="audio.js"></script>
 <script>
-  // 歩いてまわる（シンプル安定版）：
-  // ビーコンの強さ（-64 dBm〜）で近くの絵を検出し、完成版ミックス（mp3/<id>.mp3）を滑らかにクロスフェード再生する。
-  // ガイドボタンで音声ガイド（mp3/ad1〜6.mp3）を再生し、再生中は背景音を自動で下げる。
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
@@ -142,14 +120,6 @@
     { note: 'ソ', freq: 392.00 },
     { note: 'ラ', freq: 440.00 }
   ];
-  const AD = {
-    'monet-beach-sainte-adresse-1867': 1,
-    'pissarro-boulevard-montmartre-winter-1897': 2,
-    'monet-gare-saint-lazare-1877': 3,
-    'monet-stacks-of-wheat-1890': 4,
-    'degas-dance-class-1874': 5,
-    'caillebotte-paris-street-rainy-day-1877': 6
-  };
   let lastStatus = '';
   const status = (s, txt) => {
     const key = s + '|' + txt; if (key === lastStatus) return; lastStatus = key;
@@ -157,10 +127,8 @@
       $('seek').hidden = false; $('art').hidden = true; $('controls').hidden = true;
       $('radar').hidden = s === 'error' || !$('b').hidden;
       $('msg').innerHTML = txt;
-      $('backdrop').classList.remove('on');
     } else {
       $('seek').hidden = true; $('art').hidden = false; $('controls').hidden = false;
-      $('st').innerHTML = txt;
     }
   };
   let lock = null;
@@ -177,100 +145,40 @@
   }
 
   Exhibit.load().then(async (d) => {
-    const works = d.works.filter((w) => w.files.work);
+    let works = d.works.filter((w) => w.files.work);
+    // デモ運用：?w=A,B,C（ビーコンの記号）または作品IDで、その日に置く絵だけに絞る。指定なし／一致なしは全作品
+    // 今日の展示は B（ピサロ）と D（積みわら）の2点。?w=A,B,… で変更、?w=all で全作品
+    const wq = new URLSearchParams(location.search).get('w');
+    const wp = (wq == null ? 'B,D' : wq).split(',').map((x) => x.trim()).filter(Boolean);
+    if (wp.length && wp[0].toLowerCase() !== 'all') {
+      const sel = works.filter((w) => wp.some((x) => x.toLowerCase() === String(w.beaconLabel || '').toLowerCase() || x === w.id));
+      if (sel.length) works = sel;
+    }
     let map = {};
-    // KBPro のデバイス名（KBPro_000, B〜G）と iBeacon 番号の両方で反応するように登録
-    const DEFAULT_BEACONS = {
-      '名前 KBPro_000': 'monet-beach-sainte-adresse-1867',
-      '名前 KBPro_B': 'pissarro-boulevard-montmartre-winter-1897',
-      '名前 KBPro_C': 'monet-gare-saint-lazare-1877',
-      '名前 KBPro_D': 'monet-stacks-of-wheat-1890',
-      '名前 KBPro_F': 'degas-dance-class-1874',
-      '名前 KBPro_G': 'caillebotte-paris-street-rainy-day-1877',
-      'iBeacon 9-48399': 'monet-beach-sainte-adresse-1867',
-      'iBeacon 9-50449': 'pissarro-boulevard-montmartre-winter-1897',
-      'iBeacon 9-48394': 'monet-gare-saint-lazare-1877',
-      'iBeacon 9-48409': 'monet-stacks-of-wheat-1890',
-      'iBeacon 9-50448': 'degas-dance-class-1874',
-      'iBeacon 9-48232': 'caillebotte-paris-street-rainy-day-1877'
-    };
-    Object.entries(DEFAULT_BEACONS).forEach(([k, id]) => { map[k] = id; });
-    works.forEach((w) => { if (w.beacon && !map[w.beacon]) map[w.beacon] = w.id; });
-
-    const th = Object.assign({ near: -64, stop: -54, hold: 1.0, hyst: 3 }, store.get('beaconTh_v2', {}));
+    works.forEach((w) => { if (w.beacon && !Object.values(map).includes(w.id)) map[w.beacon] = w.id; });
+    // 3 m × 3.5 m のブースで絵の間が 1.5〜2.0 m。1 m 先で約 −59 dBm（距離2.5乗の減衰）として決めた既定値：
+    //   絵の前 0.5〜0.8 m は −51〜−57 dBm、もう一方の絵（約1.9 m）は −66 dBm 前後 → 差 9〜15 dB で混ざらない
+    //   真ん中（各 0.9 m）は −58 dBm で等しくなり、切替の余裕（hyst）と最短滞在で行き来を防ぐ
+    const th = Object.assign({ near: -70, stop: -60, hold: 1.5, hyst: 4, full: -54 }, store.get('beaconTh2', {}));
     const log = store.get('beaconLog', []);
     const seen = new Map();
-    const rssiOf = (id, now, maxAge) => {
-      let best = null;
-      for (const [k, v] of seen) if (map[k] === id && now - v.t < maxAge && (best === null || v.ema > best)) best = v.ema;
-      return best;
-    };
-
-    // ---- 2系統の <audio> による滑らかなクロスフェード再生 ----
-    const bgA = new Audio(), bgB = new Audio();
-    bgA.loop = bgB.loop = true;
-    bgA.preload = bgB.preload = 'auto';
-    let bg = bgA;
+    const engine = new Engine();
+    const listener = { x: 0.5, y: 1, z: 0 };
+    const loaded = new Map();
     const guide = new Audio();
-    guide.preload = 'auto';
-    let guiding = false;
-
-    const FADE_MS = 1400;
-    const DUCK = 0.28;
-    const BG_MIN = 0.35;
-    const BG_MAX = 0.95;
-
-    function ramp(a, to, ms, done) {
-      clearInterval(a._r);
-      const from = a.volume;
-      const dst = clamp(to, 0, 1);
-      if (ms <= 0 || Math.abs(dst - from) < 0.005) {
-        a.volume = dst;
-        if (done) done();
-        return;
-      }
-      const t0 = performance.now();
-      a._r = setInterval(() => {
-        const k = Math.min(1, (performance.now() - t0) / ms);
-        a.volume = clamp(from + (dst - from) * k, 0, 1);
-        if (k >= 1) { clearInterval(a._r); if (done) done(); }
-      }, 40);
-    }
-
-    let started = false, prox = 0;
+    let heading = 0, zero = null, started = false, prox = 0;
     let cur = null, state = null, stopSince = 0, leaveSince = 0;
-    let candId = null, candCount = 0;
-    let round = 1;
-    const ROUND_COND = { 1: 'picture', 2: 'guide', 3: 'all' };
-    const ROUND_DESC = { 1: '1回目：絵のみ', 2: '2回目：ガイドのみ', 3: '3回目：ガイドと音' };
+    let entering = null, candId = null, candCount = 0, lastEnter = 0;
+    let follow = true, guideDone = false, guideStarted = false, nearAt = 0;
+    const isSetupParam = new URLSearchParams(location.search).has('setup');
     const setupMode = () => !$('setup').hidden;
     const wOf = (id) => works.find((w) => w.id === id);
-    const condOf = () => ROUND_COND[round] || 'all';
-    function setRound(r) {
-      round = Number(r) || 1;
-      document.querySelectorAll('[data-round]').forEach((el) => el.classList.toggle('on', Number(el.dataset.round) === round));
-      $('r-sub').textContent = ROUND_DESC[round] || '';
-      if (cur && !testMode) enter(cur, null);
-    }
-    document.querySelectorAll('[data-round]').forEach((el) => el.addEventListener('click', () => setRound(el.dataset.round)));
-    setRound(1);
+    const proxOf = (e) => clamp((e - th.near) / Math.max(8, th.full - th.near), 0.15, 1);
+    const condOf = (id) => Exhibit.condition(d, d.works.findIndex((w) => w.id === id));
 
-    function bgTarget() {
-      if (!cur || testMode) return 0;
-      const c = condOf(cur);
-      if (c === 'picture' || c === 'guide') return 0;
-      const base = BG_MIN + (BG_MAX - BG_MIN) * clamp(prox, 0, 1);
-      return guiding ? Math.min(base, DUCK) : base;
-    }
+    if (isSetupParam) { $('setup').hidden = false; $('setup-toggle-wrap').hidden = false; }
+    if (!isSetupParam && !new URLSearchParams(location.search).has('test')) $('test-toggle').hidden = true;
 
-    function stopAllBg(ms) {
-      [bgA, bgB].forEach((a) => {
-        if (!a.paused) ramp(a, 0, ms, () => { a.pause(); });
-        else { clearInterval(a._r); a.volume = 0; }
-      });
-    }
-
-    // ---- しきい値UI同期 ----
     function syncThUI() {
       $('th-near').value = th.near; $('th-stop').value = th.stop; $('th-hold').value = th.hold;
       $('ts-near').value = th.near; $('tv-near').textContent = th.near + ' dBm';
@@ -279,25 +187,25 @@
       $('ts-hyst').value = th.hyst; $('tv-hyst').textContent = '+' + th.hyst + ' dBm';
     }
     syncThUI();
-    function setTh(k, v) { th[k] = Number(v); store.set('beaconTh_v2', th); syncThUI(); }
+    function setTh(k, v) { th[k] = Number(v); store.set('beaconTh2', th); syncThUI(); }
     ['near', 'stop', 'hold'].forEach((k) => $('th-' + k).addEventListener('change', (e) => setTh(k, e.target.value)));
     ['near', 'stop', 'hold', 'hyst'].forEach((k) => $('ts-' + k).addEventListener('input', (e) => setTh(k, e.target.value)));
 
     // ---- 右下テストモード ----
-    let testMode = false, testCtx = null, testOsc = null, testGain = null, testActiveId = null;
+    let testMode = false, testOsc = null, testGain = null, testActiveId = null;
     function ensureTestAudio() {
-      if (!testCtx) { const AC = window.AudioContext || window.webkitAudioContext; testCtx = new AC({ latencyHint: 'playback' }); }
-      if (testCtx.state !== 'running') testCtx.resume().catch(() => { });
+      const ctx = engine.ensure();
+      if (ctx.state !== 'running') ctx.resume().catch(() => { });
       if (!testOsc) {
-        testOsc = testCtx.createOscillator();
+        testOsc = ctx.createOscillator();
         testOsc.type = 'sine';
-        testGain = testCtx.createGain();
+        testGain = ctx.createGain();
         testGain.gain.value = 0;
         testOsc.connect(testGain);
-        testGain.connect(testCtx.destination);
+        testGain.connect(ctx.destination);
         testOsc.start();
       }
-      return testCtx;
+      return ctx;
     }
     function strongestMapped() {
       const now = Date.now();
@@ -308,14 +216,16 @@
     function updateTestDisplay() {
       if (!testMode) return;
       const now = Date.now();
-      const stNames = { walk: '歩く（無音）', near: '切り替わり', stop: '正面', leave: '離れる' };
+      const stNames = { walk: '歩く（無音）', near: '近づく', stop: '止まる', leave: '離れる' };
       const best = strongestMapped();
       const bestW = best ? wOf(best.id) : null;
       const bestTxt = best && bestW ? `${bestW.beaconLabel || ''} ${Math.round(best.ema)}dBm` : (started ? '受信なし' : '未開始');
-      $('test-meta').textContent = `状態：${stNames[state] || '待機'}　｜　最強：${bestTxt}　｜　接近 ${Math.round(prox * 100)}%`;
+      const ctxState = engine.ctx ? engine.ctx.state : '未起動';
+      $('test-meta').textContent = `状態：${stNames[state] || '待機'}　｜　最強：${bestTxt}　｜　接近 ${Math.round(prox * 100)}%　向き ${Math.round(heading)}°　奥 ${listener.z.toFixed(1)}m　｜　音：${ctxState}`;
       [...$('test-btns').children].forEach((btn) => {
-        const ema = rssiOf(btn.dataset.id, now, 4000);
-        const db = ema !== null ? Math.round(ema) + ' dBm' : '--';
+        const w = wOf(btn.dataset.id);
+        const v = w && w.beacon && seen.get(w.beacon);
+        const db = v && now - v.t < 4000 ? Math.round(v.ema) + ' dBm' : '--';
         const span = btn.querySelector('.t-db');
         if (span) span.textContent = db;
         btn.classList.toggle('on', btn.dataset.id === testActiveId);
@@ -336,7 +246,7 @@
         testGain.gain.setTargetAtTime(vol, t, 0.04);
         testActiveId = vol > 0 ? id : null;
         const lbl = w.beaconLabel ? w.beaconLabel + ' ' : '';
-        const stName = { walk: '歩く', near: '切り替わり', stop: '正面', leave: '離れる' }[st] || st;
+        const stName = { walk: '歩く', near: '近づく', stop: '止まる', leave: '離れる' }[st] || st;
         $('test-now').textContent = `${lbl}${sc.note}（${Math.round(sc.freq)}Hz）｜${stName}${rssi != null ? ' ' + Math.round(rssi) + ' dBm' : ''}`;
         updateTestDisplay();
       };
@@ -344,8 +254,8 @@
       else apply();
     }
     function muteTestTone() {
-      if (testGain && testCtx) {
-        const t = testCtx.currentTime;
+      if (testGain && engine.ctx) {
+        const t = engine.ctx.currentTime;
         testGain.gain.cancelScheduledValues(t);
         testGain.gain.setTargetAtTime(0, t, 0.04);
       }
@@ -368,20 +278,20 @@
     $('tb-near').addEventListener('click', () => {
       const b = strongestMapped(); if (!b) { $('test-now').textContent = '先に「はじめる」を押してビーコンを受信してください'; return; }
       setTh('near', Math.round(b.ema));
-      $('test-now').textContent = `「切り替わり」を今の距離（${Math.round(b.ema)} dBm）にしました`;
+      $('test-now').textContent = `「近づく」を今の距離（${Math.round(b.ema)} dBm）にしました`;
     });
     $('tb-stop').addEventListener('click', () => {
       const b = strongestMapped(); if (!b) { $('test-now').textContent = '先に「はじめる」を押してビーコンを受信してください'; return; }
       const v = Math.round(b.ema) - 3;
       setTh('stop', v);
-      $('test-now').textContent = `「正面」を今の距離-3（${v} dBm）にしました`;
+      $('test-now').textContent = `「止まる」を今の距離-3（${v} dBm）にしました`;
     });
     $('test-toggle').addEventListener('click', () => {
       testMode = !testMode;
       $('test-toggle').classList.toggle('on', testMode);
       $('test-panel').hidden = !testMode;
       if (testMode) {
-        stopAllBg(300); stopGuide();
+        engine.stop(); guide.pause();
         ensureTestAudio();
         if (cur) playTestTone(cur, state || 'near', null);
         updateTestDisplay();
@@ -394,11 +304,9 @@
 
     // ---- 設定画面 ----
     $('toggle').addEventListener('click', (e) => { e.preventDefault(); $('setup').hidden = !$('setup').hidden; });
-    if (new URLSearchParams(location.search).has('setup')) $('setup').hidden = false;
     function renderMap() {
       $('map').innerHTML = '<tr><th>絵</th><th>ビーコン</th><th></th></tr>' + works.map((w) => {
-        const ks = Object.keys(map).filter((b) => map[b] === w.id);
-        const k = ks.find((b) => b.startsWith('名前 ')) || ks[0] || '（なし）';
+        const k = Object.keys(map).find((b) => map[b] === w.id) || '（なし）';
         const tag = w.beaconLabel ? `[${w.beaconLabel}] ` : '';
         return `<tr><td>${Exhibit.esc(tag + w.title)}</td><td>${Exhibit.esc(k)}</td><td></td></tr>`;
       }).join('');
@@ -410,203 +318,141 @@
     });
     $('clear').addEventListener('click', () => { if (confirm('記録を消しますか？')) { log.length = 0; store.set('beaconLog', log); } });
 
-    // ---- ガイド再生 ----
-    const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
-    const STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
-    function paintGuideBtn() {
-      $('g').innerHTML = guiding ? STOP : PLAY;
-      $('g').dataset.on = guiding ? '1' : '';
-      $('g-label').textContent = guiding ? 'ガイドを止める' : 'ガイドを聴く';
+    // ---- 音 ----
+    async function load(id) {
+      if (loaded.has(id)) return loaded.get(id);
+      const w = wOf(id);
+      const j = await (await fetch(w.files.work, { cache: 'no-store' })).json();
+      const work = Object.assign({}, j, { sounds: (j.sounds || []).map((s) => Object.assign({}, s, { file: id + '/' + s.file })), guide: Object.assign({}, j.guide, { file: '' }) });
+      await Promise.all(work.sounds.map((s) => engine.load(s.file, 'works/' + s.file.split('/').map(encodeURIComponent).join('/')).catch(() => null)));
+      work.guideUrl = j.guide && j.guide.file ? 'works/' + id + '/' + j.guide.file.split('/').map(encodeURIComponent).join('/') : '';
+      const inDists = (work.sounds || []).filter((s) => s.pos && !s.mute).map((s) => Number(s.dist) || 10).sort((a, b) => a - b);
+      const minD = inDists[0] || 5;
+      const medD = inDists[Math.floor(inDists.length / 2)] || 12;
+      work.reach = clamp(Math.min(medD * 0.9, minD * 1.8), 4, 18);
+      loaded.set(id, work);
+      return work;
     }
-    function stopGuide() {
-      guide.pause();
-      guiding = false;
-      paintGuideBtn();
-      if (cur && !testMode && !bg.paused) ramp(bg, bgTarget(), 700);
-    }
-    function startGuide() {
-      if (!cur || !guide.src) return;
-      guiding = true;
-      paintGuideBtn();
-      if (guide.ended) guide.currentTime = 0;
-      const p = guide.play();
-      if (p && p.catch) {
-        p.catch(() => {
-          if (guide.dataset.fallback && guide.src.indexOf(guide.dataset.fallback) < 0) {
-            guide.src = guide.dataset.fallback;
-            guide.dataset.fallback = '';
-            guide.load();
-            guide.play().catch(() => { stopGuide(); });
-          } else {
-            stopGuide();
-          }
-        });
-      }
-      if (!bg.paused) ramp(bg, bgTarget(), 600);
-      record('guide');
-    }
-    guide.addEventListener('ended', stopGuide);
-    guide.addEventListener('error', () => {
-      if (guiding && guide.dataset.fallback) {
-        guide.src = guide.dataset.fallback;
-        guide.dataset.fallback = '';
-        guide.load();
-        guide.play().catch(() => { stopGuide(); });
-      } else if (guiding) {
-        stopGuide();
-      }
+    // 向き連動：絵の前で立ち止まり（止まる）、正面から ±20° を超えて向きを変えたときだけ、向いた方向の音を持ち上げる
+    const opt = () => ({
+      listener, cond: !guide.paused ? 'all' : 'sound', mutes: {}, heading: follow ? heading : 0, state: state || 'walk', prox, loopGuide: false,
+      focus: { on: follow && state === 'stop' && prox > 0.6, yaw: heading }
     });
-    $('g').addEventListener('click', () => { if (guiding) stopGuide(); else startGuide(); });
-
-    // ---- 作品の切り替え ----
     function record(s) { log.push({ time: new Date().toISOString(), work: cur || '', state: s }); store.set('beaconLog', log); }
+
     function show(id) {
       const w = wOf(id);
-      const tag = w.beaconLabel ? `[${w.beaconLabel}] ` : '';
-      $('caption').innerHTML = `<span class="ti">${Exhibit.esc(tag + w.title)}</span><span class="ar">${Exhibit.esc(w.artist)}　${Exhibit.esc(w.year || '')}</span>`;
-      if (w.files.image) {
-        $('backdrop').style.backgroundImage = `url("${w.files.image}")`;
-        $('backdrop').classList.add('on');
-      }
+      const tag = testMode && w.beaconLabel ? `[${w.beaconLabel}] ` : '';
+      $('caption').innerHTML = `<span class="ti">${Exhibit.esc(tag + w.title)}</span>`;
+      $('corner').hidden = false;
+      gbtn();
     }
-    function enter(id, rssi) {
+    async function enter(id, rssi) {
       if (testMode) {
-        cur = id; state = 'near'; stopSince = 0; leaveSince = 0;
-        if (typeof rssi === 'number') prox = clamp((rssi - th.near) / Math.max(8, (th.stop + 8) - th.near), 0.2, 1);
+        cur = id; state = 'near'; stopSince = 0; leaveSince = 0; zero = null;
+        if (typeof rssi === 'number') prox = proxOf(rssi);
         show(id); status('near', '');
         playTestTone(id, 'near', rssi);
         return;
       }
-      cur = id; state = 'near'; stopSince = 0; leaveSince = 0;
-      prox = typeof rssi === 'number' ? clamp((rssi - th.near) / Math.max(8, (th.stop + 8) - th.near), 0.25, 1) : 0.6;
-      stopGuide();
-
-      const c = condOf(id);
-      show(id);
-      $('g').hidden = (c === 'picture');
-      $('g-label').hidden = (c === 'picture');
-
-      const adPath = AD[id] ? 'mp3/ad' + AD[id] + '.mp3' : '';
-      const wavFallback = 'works/' + id + '/voice/guide.wav';
-      guide.src = adPath || wavFallback;
-      guide.dataset.fallback = adPath ? wavFallback : '';
-      guide.currentTime = 0;
-      guide.load();
-
-      if (c === 'picture') {
-        stopAllBg(800);
-        status('near', 'この絵は、音なしでご覧ください');
-        record('near');
-        return;
-      }
-
-      status('near', '');
-      if (c === 'guide') {
-        stopAllBg(800);
-      } else {
-        const old = bg;
-        const next = (bg === bgA) ? bgB : bgA;
-        clearInterval(next._r);
-        next.src = 'mp3/' + id + '.mp3';
-        next.volume = 0;
-        next.currentTime = 0;
-        next.play().catch(() => { });
-        ramp(next, bgTarget(), FADE_MS);
-        if (old !== next && !old.paused) ramp(old, 0, FADE_MS, () => { old.pause(); });
-        bg = next;
-      }
-      record('near');
+      status('seek', '読み込んでいます');
+      const work = await load(id);
+      cur = id; state = 'near'; stopSince = 0; leaveSince = 0; zero = null;
+      if (typeof rssi === 'number') prox = proxOf(rssi);
+      guide.pause(); guide.src = work.guideUrl || ''; guideDone = false; guideStarted = false; nearAt = Date.now();
+      engine.play(work, opt(), 2.5);   // 前の絵の音は 2.5 秒かけて消え、新しい絵の音が 2.5 秒かけて立ち上がる
+      show(id); record('near'); render();
     }
-
     function setState(s, rssi) {
       if (testMode) {
-        if (s !== state) { state = s; }
+        if (s !== state) { state = s; render(); }
         if (cur) playTestTone(cur, s, rssi);
         return;
       }
       if (s === state) return;
       state = s; record(s);
-      if (s === 'walk') {
-        stopGuide();
-        stopAllBg(1200);
-        cur = null; prox = 0;
-        status('seek', '絵に近づいてください');
-        return;
-      }
-      if (condOf(cur) === 'picture') return;
-      if (s === 'leave') status('leave', '次の絵へ');
-      else status(s, '');
+      if (s === 'leave' || s === 'walk') guide.pause();
+      if (s === 'walk') { engine.stop(true); cur = null; prox = 0; $('corner').hidden = true; status('seek', '絵に近づいてください'); return; }
+      render();
     }
+    function render() {
+      if (!cur) return;
+      if (state === 'stop' || state === 'near' || state === 'leave') status('art', '');
+      else status('seek', '絵に近づいてください');
+    }
+    ['play', 'ended', 'pause'].forEach((ev) => guide.addEventListener(ev, () => { render(); refresh(); }));
+    guide.addEventListener('ended', () => { guideDone = true; });
 
-    // 0.25秒ごとに最も近い絵を判定して滑らかに切り替える
     function tick() {
       const now = Date.now();
       let best = null;
-      for (const [k, v] of seen) {
-        if (map[k] && now - v.t < 3000 && v.ema > th.near && (!best || v.ema > best.ema)) {
-          best = { id: map[k], ema: v.ema };
-        }
-      }
-      const curE = cur ? ((() => { const r = rssiOf(cur, now, 3000); return r !== null ? r : -120; })()) : -120;
-
+      for (const [k, v] of seen) if (map[k] && now - v.t < 3000 && v.ema > th.near && (!best || v.ema > best.ema)) best = { id: map[k], ema: v.ema };
+      if (entering) return;
+      const curKey = cur ? Object.keys(map).find((b) => map[b] === cur) : null;
+      const curV = curKey && seen.get(curKey);
+      const curE = curV && now - curV.t < 3000 ? curV.ema : -120;
       if (best && best.id !== cur) {
-        if (!cur || curE <= th.near || best.ema >= curE + (Number(th.hyst) || 0)) {
+        if (!cur || curE <= th.near || (now - lastEnter > 4000 && best.ema >= curE + (Number(th.hyst) || 0))) {
           candCount = candId === best.id ? candCount + 1 : 1;
           candId = best.id;
           if (!cur || candCount >= 2) {
-            candId = null; candCount = 0;
-            enter(best.id, best.ema);
+            candId = null; candCount = 0; entering = best.id; lastEnter = now;
+            enter(best.id, best.ema).catch(() => { status('error', '音を読み込めませんでした'); }).finally(() => { entering = null; });
             return;
           }
         } else { candId = null; candCount = 0; }
       } else { candId = null; candCount = 0; }
-
-      if (!cur) {
-        prox = prox * 0.7;
-        status('seek', '絵に近づいてください');
-        updateTestDisplay();
-        return;
+      if (!cur) { prox = prox * 0.7; status('seek', '絵に近づいてください'); updateTestDisplay(); return; }
+      const targetProx = proxOf(curE);
+      prox = prox * 0.65 + targetProx * 0.35;
+      const workNow = loaded.get(cur);
+      listener.z = prox * window.SENSOR.depthMax * (workNow ? workNow.reach : 15);
+      // 境目では3 dBmの余裕を持たせ、しきい値の前後で状態が行き来しないようにする
+      const HY = 3;
+      const stopT = state === 'stop' ? th.stop - HY : th.stop;
+      const nearT = (state === 'leave' || state === 'walk') ? th.near + HY : th.near;
+      if (curE > stopT) { leaveSince = 0; if (!stopSince) stopSince = now; setState(now - stopSince >= th.hold * 1000 ? 'stop' : 'near', curE); }
+      else if (curE > nearT) { stopSince = 0; leaveSince = 0; setState('near', curE); }
+      else { stopSince = 0; if (!leaveSince) leaveSince = now; setState(now - leaveSince > 5000 ? 'walk' : 'leave', curE); }
+      if (!testMode && cur && !guideStarted && guide.src && !guide.ended && (state === 'stop' || (state === 'near' && now - nearAt > 5000))) {
+        guideStarted = true; guide.play().catch(() => { guideStarted = false; });
       }
-
-      const targetProx = clamp((curE - th.near) / Math.max(8, (th.stop + 8) - th.near), 0, 1);
-      prox = prox * 0.6 + targetProx * 0.4;
-
-      if (curE > th.stop) {
-        leaveSince = 0;
-        if (!stopSince) stopSince = now;
-        setState(now - stopSince >= th.hold * 1000 ? 'stop' : 'near', curE);
-      } else if (curE > th.near) {
-        stopSince = 0; leaveSince = 0;
-        setState('near', curE);
-      } else {
-        stopSince = 0;
-        if (!leaveSince) leaveSince = now;
-        setState(now - leaveSince > 3500 ? 'walk' : 'leave', curE);
-      }
-
-      if (!testMode && cur && !bg.paused && !bg._r) {
-        const dst = bgTarget();
-        bg.volume = clamp(bg.volume + (dst - bg.volume) * 0.2, 0, 1);
-      }
-      if (setupMode()) {
-        const names = { walk: '歩く', near: '切り替わり', stop: '正面', leave: '離れる' };
-        $('pos').textContent = `${names[state] || '—'}　現在 ${Math.round(curE)} dBm　接近 ${Math.round(prox * 100)}%`;
-      }
+      refresh();
       updateTestDisplay();
     }
 
-    // ---- はじめる ----
+    let queued = false;
+    function refresh() {
+      if (queued) return; queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const work = cur && loaded.get(cur);
+        if (work && engine.playing) engine.update(work, opt());
+        if (setupMode()) { const names = { walk: '歩く', near: '近づく', stop: '止まる', leave: '離れる' }; $('pos').textContent = `${names[state] || '—'}　向き ${Math.round(heading)}°　左右 ${Math.round((listener.x - 0.5) * 200)}%　奥へ ${listener.z.toFixed(1)} m`; }
+        if (testMode) updateTestDisplay();
+      });
+    }
+    function onOrient(e) {
+      if (e.alpha == null) return;
+      const a = typeof e.webkitCompassHeading === 'number' ? e.webkitCompassHeading : 360 - e.alpha;
+      if (!zero) zero = { a, b: e.beta || 0 };
+      const rawH = ((a - zero.a + 540) % 360) - 180;
+      const dH = ((rawH - heading + 540) % 360) - 180;
+      heading = ((heading + dH * 0.28 + 540) % 360) - 180;
+      listener.x = 0.5 + clamp((e.gamma || 0) / 35, -1, 1) * window.SENSOR.tiltX;
+      refresh();
+    }
+
     $('b').addEventListener('click', async () => {
       if (started) return;
-      // タップの瞬間に全<audio>の再生許可を取る
-      [bgA, bgB, guide].forEach((a) => {
-        a.muted = true;
-        a.play().then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; });
-      });
+      const ctx = engine.ensure(); ctx.resume();
+      guide.play().then(() => guide.pause()).catch(() => { });
+      const perm = (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+        ? DeviceOrientationEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
       const scan = navigator.bluetooth && navigator.bluetooth.requestLEScan
-        ? navigator.bluetooth.requestLEScan({ acceptAllAdvertisements: true }).catch((e) => ({ error: e }))
-        : Promise.resolve({ error: new Error('unsupported') });
+        ? navigator.bluetooth.requestLEScan({ acceptAllAdvertisements: true }).catch((e) => ({ error: e })) : Promise.resolve({ error: new Error('unsupported') });
       $('b').disabled = true; $('msg').textContent = '準備しています';
+      if ((await perm) === 'granted') window.addEventListener('deviceorientation', onOrient);
       const s = await scan;
       if (s && s.error) {
         $('b').disabled = false;
@@ -617,31 +463,40 @@
       navigator.bluetooth.addEventListener('advertisementreceived', (ev) => {
         const k = keyOf(ev); if (!k || typeof ev.rssi !== 'number') return;
         const now = Date.now(), v = seen.get(k);
-        const buf = v && now - v.t < 3000 ? v.buf.concat(ev.rssi).slice(-3) : [ev.rssi];
+        const buf = v && now - v.t < 3000 ? v.buf.concat(ev.rssi).slice(-5) : [ev.rssi];
         const sorted = buf.slice().sort((a, b) => a - b);
         const med = sorted[Math.floor(sorted.length / 2)];
-        const ema = v && now - v.t < 3000 ? v.ema * 0.55 + med * 0.45 : med;
+        const ema = v && now - v.t < 3000 ? v.ema * 0.72 + med * 0.28 : med;
         seen.set(k, { ema, buf, t: now });
       });
       started = true; keepAwake();
       $('b').hidden = true;
-      $('start-rounds').hidden = true;
-      $('r-sub').hidden = true;
-      $('bar-rounds').hidden = false;
       $('brand').classList.add('live');
       status('seek', '絵に近づいてください');
+      (async () => {
+        for (const w of works) {
+          if (!loaded.has(w.id)) { try { await load(w.id); } catch (e) { } }
+        }
+      })();
       setInterval(() => {
         tick();
-        if (setupMode()) {
-          $('seen').innerHTML = [...seen.entries()]
-            .filter(([, v]) => Date.now() - v.t < 5000)
-            .sort((a, b) => b[1].ema - a[1].ema)
-            .slice(0, 10)
-            .map(([k, v]) => `<tr><td>${Exhibit.esc(k)}</td><td>${Math.round(v.ema)} dBm</td><td>${map[k] ? Exhibit.esc((wOf(map[k]) || {}).title || '') : ''}</td></tr>`)
-            .join('');
-        }
+        if (setupMode()) { refresh(); $('seen').innerHTML = [...seen.entries()].filter(([, v]) => Date.now() - v.t < 5000).sort((a, b) => b[1].ema - a[1].ema).slice(0, 10)
+          .map(([k, v]) => `<tr><td>${Exhibit.esc(k)}</td><td>${Math.round(v.ema)} dBm</td><td>${map[k] ? Exhibit.esc((wOf(map[k]) || {}).title || '') : ''}</td></tr>`).join(''); }
       }, 250);
     });
+    $('recenter').addEventListener('click', () => { zero = null; heading = 0; refresh(); });
+    $('follow').addEventListener('click', () => {
+      follow = !follow;
+      $('follow').textContent = '向き連動 ' + (follow ? 'ON' : 'OFF'); $('follow').setAttribute('aria-pressed', follow ? 'true' : 'false');
+      refresh();
+    });
+    // 解説：鳴っているあいだは「解説を一時停止」、止まっているとき・終わったあとは「もう一度聴く」（頭から）
+    const gbtn = () => { $('g').textContent = guide.paused ? 'もう一度聴く' : '解説を一時停止'; $('g').dataset.on = guide.paused ? '' : '1'; };
+    $('g').addEventListener('click', () => {
+      if (!guide.src) return;
+      if (guide.paused) { guide.currentTime = 0; guideStarted = true; guide.play().catch(() => { }); record('guide'); } else guide.pause();
+    });
+    ['play', 'pause', 'ended'].forEach((ev) => guide.addEventListener(ev, gbtn));
   });
 </script>
 </body>
